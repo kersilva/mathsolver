@@ -13,6 +13,7 @@ export function SetsPage() {
   const [question, setQuestion] = useState('')
   const [result, setResult] = useState<CardinalityResult | null>(null)
   const [nextId, setNextId] = useState(2)
+  const [assumeUnspecifiedDisjoint, setAssumeUnspecifiedDisjoint] = useState(true)
 
   const updateEquation = (id: number, patch: Partial<EquationRow>) => {
     setEquations(current => current.map(row => row.id === id ? { ...row, ...patch } : row))
@@ -34,7 +35,33 @@ export function SetsPage() {
       expression: row.expression,
       value: Number(row.value),
     }))
-    setResult(solveCardinalityProblem(setNames.split(',').map(name => name.trim()), parsed, question))
+    const names = [...new Set(setNames.split(',').map(name => name.trim()).filter(Boolean))]
+    const assumedPairs: string[] = []
+
+    if (assumeUnspecifiedDisjoint) {
+      const mentions = (expression: string, name: string) => {
+        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        return new RegExp(`(^|[^A-Za-z0-9_])${escaped}(?=$|[^A-Za-z0-9_])`).test(expression)
+      }
+
+      for (let i = 0; i < names.length; i += 1) {
+        for (let j = i + 1; j < names.length; j += 1) {
+          const [left, right] = [names[i], names[j]]
+          const alreadyRelated = activeRows.some(row =>
+            mentions(row.expression, left) && mentions(row.expression, right),
+          )
+          if (!alreadyRelated) {
+            parsed.push({ expression: `${left} ^ ${right}`, value: 0 })
+            assumedPairs.push(`${left} ^ ${right}`)
+          }
+        }
+      }
+    }
+
+    const solved = solveCardinalityProblem(names, parsed, question)
+    setResult(assumedPairs.length
+      ? { ...solved, explanation: `${solved.explanation} Interseções não informadas assumidas como 0: ${assumedPairs.join(', ')}.` }
+      : solved)
   }
 
   const addEquation = () => {
@@ -54,6 +81,28 @@ export function SetsPage() {
     setQuestion('')
     setResult(null)
     setNextId(2)
+    setAssumeUnspecifiedDisjoint(true)
+  }
+
+  const loadExample = () => {
+    const example: EquationRow[] = [
+      { id: 1, expression: 'A', value: '12' },
+      { id: 2, expression: 'B', value: '29' },
+      { id: 3, expression: 'A U B', value: '34' },
+    ]
+    setSetNames('A, B')
+    setEquations(example)
+    setNextId(4)
+    setQuestion('A - B')
+    setResult(solveCardinalityProblem(
+      ['A', 'B'],
+      [
+        { expression: 'A', value: 12 },
+        { expression: 'B', value: 29 },
+        { expression: 'A U B', value: 34 },
+      ],
+      'A - B',
+    ))
   }
 
   const statusStyles = result?.status === 'unique'
@@ -79,12 +128,20 @@ export function SetsPage() {
             <span className="normal-case tracking-normal">Separe os nomes por vírgula. Use até 8 conjuntos.</span>
           </label>
 
+          <section className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+            <p className="text-xs font-semibold text-emerald-300">Exemplo resolvido</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              São 34 alunos ao todo, <span className="font-mono">A = 12</span> e <span className="font-mono">B = 29</span>. Assumindo que todos estão em A ou B: <span className="font-mono">A ^ B = 12 + 29 − 34 = 7</span>; então somente A é <span className="font-mono">12 − 7 = 5</span>.
+            </p>
+            <Button size="sm" variant="outline" className="mt-2" onClick={loadExample}>Carregar exemplo</Button>
+          </section>
+
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Cardinalidades conhecidas</h2>
               <Button size="sm" variant="outline" onClick={addEquation}>+ Equação</Button>
             </div>
-            <p className="text-xs text-muted-foreground">Uma relação por linha. Ex.: <span className="font-mono">A ∩ B = 12</span> ou <span className="font-mono">A ∪ B = 40</span>.</p>
+            <p className="text-xs text-muted-foreground">Uma relação por linha. Ex.: <span className="font-mono">A ^ B = 12</span> ou <span className="font-mono">A U B = 40</span>.</p>
             <div className="flex flex-col gap-2">
               {equations.map((row, index) => (
                 <div key={row.id} className="flex items-center gap-2">
@@ -93,7 +150,7 @@ export function SetsPage() {
                     aria-label={`Expressão da equação ${index + 1}`}
                     value={row.expression}
                     onChange={event => updateEquation(row.id, { expression: event.target.value })}
-                    placeholder="A ∩ B"
+                    placeholder="A ^ B"
                     className="font-mono"
                   />
                   <span className="text-muted-foreground">=</span>
@@ -113,15 +170,35 @@ export function SetsPage() {
             </div>
           </section>
 
+          <div className="rounded-lg border border-border bg-background/50 p-3">
+            <label className="flex cursor-pointer items-start gap-2 text-xs font-medium">
+              <input
+                type="checkbox"
+                checked={assumeUnspecifiedDisjoint}
+                onChange={event => { setAssumeUnspecifiedDisjoint(event.target.checked); setResult(null) }}
+                className="mt-0.5 accent-emerald-500"
+              />
+              <span>Assumir que pares sem relação informada têm interseção 0</span>
+            </label>
+            <p className="ml-5 mt-1 text-xs leading-relaxed text-muted-foreground">
+              Ativado por padrão. Use quando o enunciado indicar categorias disjuntas, como “Outros”. Se não houver essa indicação, desative: falta de informação não garante interseção zero.
+            </p>
+          </div>
+
           <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             O que você quer descobrir?
-            <Input value={question} onChange={event => { setQuestion(event.target.value); setResult(null) }} placeholder="A \\ B" className="font-mono" />
+            <Input value={question} onChange={event => { setQuestion(event.target.value); setResult(null) }} placeholder="A U B" className="font-mono" />
           </label>
 
           <div className="rounded-lg border border-border bg-background/50 p-3 text-xs leading-relaxed text-muted-foreground">
             <p className="mb-1 font-semibold text-foreground">Operadores</p>
-            <p><span className="font-mono">∪</span> união · <span className="font-mono">∩</span> interseção · <span className="font-mono">\</span> diferença · <span className="font-mono">A′</span> complemento</p>
-            <p className="mt-1">Use parênteses para controlar a ordem. O complemento é relativo ao universo do problema; inclua uma equação para o universo, por exemplo <span className="font-mono">A ∪ A′ = 50</span>.</p>
+            <ul className="space-y-1">
+              <li><span className="font-mono font-semibold text-foreground">U</span> — união</li>
+              <li><span className="font-mono font-semibold text-foreground">^</span> ou <span className="font-mono font-semibold text-foreground">{'&'}</span> — interseção</li>
+              <li><span className="font-mono font-semibold text-foreground">\</span> ou <span className="font-mono font-semibold text-foreground">-</span> — diferença</li>
+              <li><span className="font-mono font-semibold text-foreground">A'</span> — complemento de A</li>
+            </ul>
+            <p className="mt-2">Também aceita os símbolos <span className="font-mono">∪</span>, <span className="font-mono">∩</span> e <span className="font-mono">A′</span>. Use parênteses para controlar a ordem. Para complemento, inclua o universo, por exemplo <span className="font-mono">A U A' = 50</span>.</p>
           </div>
 
           <div className="mt-auto flex gap-2 border-t border-border pt-4">

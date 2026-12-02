@@ -12,7 +12,7 @@ export type CardinalityResult =
 
 const tokenize = (source: string) => {
   const tokens: string[] = []
-  const matcher = /\s*([A-Za-z_][A-Za-z0-9_]*|∪|∩|\\|\(|\)|-|′|'|ᶜ)/gy
+  const matcher = /\s*([A-Za-z_][A-Za-z0-9_]*|∪|∩|\\|\(|\)|-|\^|&|′|'|ᶜ)/gy
   let position = 0
   while (position < source.length) {
     matcher.lastIndex = position
@@ -56,10 +56,10 @@ export function parseSetExpression(source: string): SetExpression {
 
   const parseIntersection = (): SetExpression => {
     let expression = parseUnary()
-    while (tokens[index] === '∩' || tokens[index] === '\\' || tokens[index] === '-') {
+    while (tokens[index] === '∩' || tokens[index] === '^' || tokens[index] === '&' || tokens[index] === '\\' || tokens[index] === '-') {
       const operator = tokens[index++]
       const right = parseUnary()
-      expression = operator === '∩'
+      expression = operator === '∩' || operator === '^' || operator === '&'
         ? { type: 'intersection', left: expression, right }
         : { type: 'difference', left: expression, right }
     }
@@ -68,14 +68,14 @@ export function parseSetExpression(source: string): SetExpression {
 
   const parseUnion = (): SetExpression => {
     let expression = parseIntersection()
-    while (tokens[index] === '∪') {
+    while (tokens[index] === '∪' || tokens[index]?.toUpperCase() === 'U') {
       index += 1
       expression = { type: 'union', left: expression, right: parseIntersection() }
     }
     return expression
   }
 
-  if (tokens.length === 0) throw new Error('Digite uma expressão, por exemplo A ∩ B.')
+  if (tokens.length === 0) throw new Error('Digite uma expressão, por exemplo A ^ B.')
   const result = parseUnion()
   if (index !== tokens.length) throw new Error(`Não consegui interpretar “${tokens[index]}”.`)
   return result
@@ -167,8 +167,24 @@ export function solveCardinalityProblem(
       return { status: 'underdetermined', explanation: 'Adicione ao menos uma cardinalidade conhecida.' }
     }
 
-    const matrix = parsedEquations.map(item => item.row)
-    const values = parsedEquations.map(item => item.value)
+    const matrix: number[][] = []
+    const values: number[] = []
+    for (const equation of parsedEquations) {
+      matrix.push(equation.row)
+      values.push(equation.value)
+
+      // A zero-cardinality expression contains only empty Venn regions.
+      // Add those forced-zero regions so later equations can use the implication.
+      if (equation.value === 0) {
+        equation.row.forEach((included, region) => {
+          if (!included) return
+          const forcedZero = Array(equation.row.length).fill(0)
+          forcedZero[region] = 1
+          matrix.push(forcedZero)
+          values.push(0)
+        })
+      }
+    }
     const consistency = solveLinearSystem(matrix, values)
     if (consistency.inconsistent) {
       return { status: 'inconsistent', explanation: 'As equações informadas se contradizem.' }
@@ -191,6 +207,7 @@ export function solveCardinalityProblem(
     }
 
     const terms = relation.solution
+      .slice(0, parsedEquations.length)
       .map((multiplier, i) => ({ multiplier, equation: parsedEquations[i] }))
       .filter(term => Math.abs(term.multiplier) > 1e-8)
       .map(({ multiplier, equation }) => `${multiplier < 0 ? '− ' : '+ '}${Math.abs(multiplier)} × |${equation.expression}|`)
