@@ -2,6 +2,8 @@ import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/
 import { Layout } from './components/layout'
 import { KnapsackPage } from './pages/aula-06-bnb'
 import { DpPage } from './pages/aula-07-dp'
+import { SetsPage } from './pages/conjuntos'
+import { CountingPage } from './pages/contagem'
 
 const rootRoute = createRootRoute({ component: Layout })
 
@@ -25,7 +27,19 @@ const aula07Route = createRoute({
   component: DpPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, aula06Route, aula07Route])
+const conjuntosRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/conjuntos',
+  component: SetsPage,
+})
+
+const contagemRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/contagem',
+  component: CountingPage,
+})
+
+const routeTree = rootRoute.addChildren([indexRoute, aula06Route, aula07Route, conjuntosRoute, contagemRoute])
 
 // Vite's base path is also the router base for GitHub Pages project sites.
 export const router = createRouter({

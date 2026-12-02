@@ -3,6 +3,8 @@ import { Link, Outlet } from '@tanstack/react-router'
 const AREAS = [
   { to: '/aula-06', titulo: 'Aula 06', descricao: 'Branch and Bound' },
   { to: '/aula-07', titulo: 'Aula 07', descricao: 'Programação dinâmica' },
+  { to: '/conjuntos', titulo: 'Conjuntos', descricao: 'Cardinalidades e operações' },
+  { to: '/contagem', titulo: 'Contagem', descricao: 'Arranjos e combinações' },
 ] as const
 
 export function Layout() {

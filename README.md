@@ -8,6 +8,8 @@ O projeto permite alterar os itens e a capacidade da mochila e visualizar como c
 
 - **Aula 06 — Branch and Bound:** ordena os itens por valor/peso e mostra a árvore de busca. Os nós indicam peso, valor, limitante superior e se foram podados.
 - **Aula 07 — Programação dinâmica:** monta a tabela `T[i,b]`, destaca valores relacionados e mostra a reconstrução dos itens escolhidos.
+- **Conjuntos:** calcula cardinalidades de expressões com união, interseção, diferença e complemento, a partir de relações informadas pelo usuário.
+- **Contagem:** questionário guiado identifica permutações, arranjos e combinações, com ou sem repetição, e calcula a fórmula quando não há restrições adicionais.
 
 Use a navegação lateral para alternar entre as aulas.
 
