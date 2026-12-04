@@ -5,6 +5,8 @@ const AREAS = [
   { to: '/aula-07', titulo: 'Aula 07', descricao: 'Programação dinâmica' },
   { to: '/conjuntos', titulo: 'Conjuntos', descricao: 'Cardinalidades e operações' },
   { to: '/contagem', titulo: 'Contagem', descricao: 'Arranjos e combinações' },
+  { to: '/pombos', titulo: 'PCP', descricao: 'Princípio dos Pombos' },
+  { to: '/recorrencia', titulo: 'Recorrência', descricao: 'Termo geral e expansão' },
 ] as const
 
 export function Layout() {

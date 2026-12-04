@@ -4,6 +4,8 @@ import { KnapsackPage } from './pages/aula-06-bnb'
 import { DpPage } from './pages/aula-07-dp'
 import { SetsPage } from './pages/conjuntos'
 import { CountingPage } from './pages/contagem'
+import { PigeonholePage } from './pages/pombos'
+import { RecurrencePage } from './pages/recorrencia'
 
 const rootRoute = createRootRoute({ component: Layout })
 
@@ -39,7 +41,19 @@ const contagemRoute = createRoute({
   component: CountingPage,
 })
 
-const routeTree = rootRoute.addChildren([indexRoute, aula06Route, aula07Route, conjuntosRoute, contagemRoute])
+const pombosRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/pombos',
+  component: PigeonholePage,
+})
+
+const recorrenciaRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/recorrencia',
+  component: RecurrencePage,
+})
+
+const routeTree = rootRoute.addChildren([indexRoute, aula06Route, aula07Route, conjuntosRoute, contagemRoute, pombosRoute, recorrenciaRoute])
 
 // Vite's base path is also the router base for GitHub Pages project sites.
 export const router = createRouter({

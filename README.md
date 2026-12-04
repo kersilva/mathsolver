@@ -10,6 +10,7 @@ O projeto permite alterar os itens e a capacidade da mochila e visualizar como c
 - **Aula 07 — Programação dinâmica:** monta a tabela `T[i,b]`, destaca valores relacionados e mostra a reconstrução dos itens escolhidos.
 - **Conjuntos:** calcula cardinalidades de expressões com união (`U`), interseção (`^` ou `&`), diferença e complemento; também aceita os símbolos matemáticos.
 - **Contagem:** questionário guiado identifica permutações, arranjos e combinações, com ou sem repetição, e calcula a fórmula quando não há restrições adicionais.
+- **PCP — Princípio dos Pombos:** calcula quantas escolhas garantem uma quantidade mínima em alguma categoria ou ao menos uma ocorrência de cada categoria.
 
 Use a navegação lateral para alternar entre as aulas.
 
@@ -66,7 +67,7 @@ Se a branch principal tiver outro nome, altere `main` na seção `on.push.branch
 src/
 ├── components/      # Layout, árvore Branch and Bound e componentes de interface
 ├── lib/             # Implementações dos algoritmos
-├── pages/           # Telas das Aulas 06 e 07
+├── pages/           # Telas das aulas e calculadoras guiadas
 ├── router.tsx       # Rotas da aplicação
 └── main.tsx         # Inicialização do React
 .github/workflows/   # Publicação no GitHub Pages
